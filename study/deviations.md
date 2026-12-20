@@ -70,3 +70,21 @@ Each entry: date, which pre-registration, what changed, why, and whether data ha
   external validity. Changes of the model stay in the study as changes: S12 and R09 (Sonnet 5.5 → Haiku 5.5) and S11,
   R08, Q04 and T04 (`effort: low`).
 - **Data looked at.** None: no result of the pools was opened before the decision.
+
+## 20.12.2026 · preregistration.md · F cut after its first pull request
+
+- **What.** The plan's cut rule (step 1: "F's remaining pull requests") fired at the slot of 02.12.2026 13:00 UTC, when
+  the forecast for B–F was $445.62 against the approved $445. F had opened and closed one pull request in each of
+  workbench-support and receipt-intake on 01.12.; the other 24 + 24 were never opened. The author let the cut stand.
+- **Consequence.** F holds two pull requests. Its part of Experiment 2 (the gate's verdicts on F and the replayed rules)
+  and F in Experiment 5's estimate error are not built; F's two verdicts are reported as exploratory.
+- **Data looked at.** None: the cut used the dispatcher's cost forecast only.
+
+## 20.12.2026 · preregistration.md · analysis code frozen on 20.12., not before 14.12.
+
+- **What.** The tag `study/analysis-1` that freezes the analysis code was due before 14.12.2026; it was set on
+  20.12.2026, on `bbeb3e5`.
+- **Consequence.** None for the analysis: its code is the code the full blind run of 07.12. (`063163d`) ran; after that
+  run only `study/analysis/README.md` changed (two column descriptions, `624a57b`). Between 14.12. and 20.12. only
+  operational fields were read (sessions recorded, errors, retries, cost); the outputs of the blind runs stayed closed.
+- **Data looked at.** None.
