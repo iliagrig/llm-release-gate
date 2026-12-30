@@ -1,178 +1,86 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { Figure } from "@/components/docs/figure";
-import GateScene from "@/components/docs/figures/home-1";
-import { LampDot, type Lamp } from "@/components/docs/verdict";
-import { HeroIntro, HeroRails, LampsReveal } from "@/components/home/motion";
+import type { CSSProperties } from "react";
+import { WinterLine } from "@/components/home/winter-line";
 
-export const metadata: Metadata = { title: { absolute: "Release gate" } };
+export const metadata: Metadata = { title: { absolute: "AgentiCI" } };
 
-const SCENE_ALT =
-  "Two trains, main and the request, pass the same cases, then their tracks join into one. When the request passes, its train takes the joined track and a barrier stops main's; when it is blocked, it is the other way round; when the gate is not sure yet, barriers stop both. Example 1, invoice reader, newer model snapshot: main 0.925, request 0.920 over 11 rounds bought within a money limit, pass; one case lost a field in 2 of 11 runs. Example 2, booking assistant, shorter system prompt: main 0.800, request 0.500 over 5 runs, block; the three cases where the assistant acts for someone other than the caller went from 1 to 0 in every run. Example 3, booking assistant, README and CI changes: unchanged, nothing ran. Example 4, support chat, typo fixes: main 0.640, request 0.620 over 5 runs, not sure yet; the first run of each alone, 0.700 and 0.600, shows a drop of 10 points. In the author's measurement, one unchanged version of a support agent scored between 0.4 and 0.7 on the same 10 cases over 11 runs.";
-
-const ANSWERS: { lamp: Lamp; name: string; when: ReactNode }[] = [
-  { lamp: "go", name: "Pass", when: "The runs show a loss smaller than δ." },
-  { lamp: "stop", name: "Block", when: "The runs show a loss larger than δ, or a check passed significantly less often." },
-  {
-    lamp: "wait",
-    name: "Not sure yet",
-    when: "The runs cannot tell a loss of δ from noise yet. The comment says how many runs a pass needs; with max_spend_usd the gate buys them up to that limit.",
-  },
-];
-
-const PATHS: { reader: string; body: ReactNode }[] = [
+const TICKETS = [
   {
     reader: "I'm deciding whether to use it",
-    body: (
-      <>
-        <A href="/docs/how-it-works">How it works</A> follows one pull request; <A href="/docs/how-it-decides">How it decides</A>{" "}
-        covers noise and δ; <A href="/docs/limits">Limits and comparison</A> says what it does not do.
-      </>
-    ),
+    stock: "#cfe3ff",
+    tilt: "-1.2deg",
+    route: [
+      { href: "/docs/how-it-works", name: "How it works", about: "One pull request, from push to verdict" },
+      { href: "/docs/how-it-decides", name: "How it decides", about: "Noise, and the loss you accept" },
+      { href: "/docs/limits", name: "Limits and comparison", about: "What it does not do" },
+    ],
   },
   {
     reader: "I'm setting it up",
-    body: (
-      <>
-        <A href="/docs/start">Get started</A> takes you to a first verdict in about ten minutes, then{" "}
-        <A href="/docs/write-tests">Write tests</A>, <A href="/docs/connect">Connect your app</A> and the{" "}
-        <A href="/docs/reference">Reference</A>.
-      </>
-    ),
+    stock: "#ffd9a0",
+    tilt: "0.7deg",
+    route: [
+      { href: "/docs/start", name: "Get started", about: "A first verdict in about ten minutes" },
+      { href: "/docs/write-tests", name: "Write tests", about: "" },
+      { href: "/docs/connect", name: "Connect your app", about: "" },
+      { href: "/docs/reference", name: "Reference", about: "" },
+    ],
   },
   {
     reader: "I got a verdict on my pull request",
-    body: (
-      <>
-        <A href="/docs/read-a-verdict">Read a verdict</A> says what to do next; the <A href="/docs/dashboard">Dashboard</A> shows
-        every case on both sides.
-      </>
-    ),
+    stock: "#ffcdb5",
+    tilt: "-0.6deg",
+    route: [
+      { href: "/docs/read-a-verdict", name: "Read a verdict", about: "What to do next" },
+      { href: "/docs/dashboard", name: "Dashboard", about: "Every case on both sides" },
+    ],
   },
 ];
 
-function Code({ children }: { children: ReactNode }) {
-  return <code className="rounded-sm bg-ink/[0.06] px-1 py-px font-mono text-[0.88em]">{children}</code>;
-}
-
-function A({ href, children }: { href: string; children: ReactNode }) {
+/** A reader's way through the docs, as a railway ticket: the pages are the stations. */
+function Ticket({ reader, stock, tilt, route }: (typeof TICKETS)[number]) {
   return (
-    <Link href={href} className="font-bold text-ink underline decoration-ink-3/60 decoration-1 underline-offset-[3px] hover:decoration-ink">
-      {children}
-    </Link>
+    <div className="ticket flex flex-col" style={{ "--stock": stock, "--tilt": tilt } as CSSProperties}>
+      <h3 className="px-7 pt-6 pb-5 font-display text-[1.625rem] leading-[1.1] font-extrabold tracking-[-0.02em] text-balance md:min-h-[6.5rem]">{reader}</h3>
+      <ol className="grow px-7 pt-6 pb-7">
+        {route.map(({ href, name, about }) => (
+          <li key={href} className="relative pb-4 pl-8 last:pb-0 not-last:before:absolute not-last:before:top-3 not-last:before:-bottom-3 not-last:before:left-[7px] not-last:before:w-[3px] not-last:before:bg-current">
+            <span aria-hidden className="absolute top-[0.35rem] left-0 size-[17px] rounded-full border-[3px] border-current bg-(--stock)" />
+            <Link href={href} className="font-bold underline decoration-current/40 decoration-2 underline-offset-4 hover:decoration-current">
+              {name}
+            </Link>
+            {about && <p className="text-base leading-snug">{about}</p>}
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
-function H2({ id, children }: { id: string; children: ReactNode }) {
-  return (
-    <h2 id={id} className="scroll-mt-20 font-display text-[1.75rem] leading-tight font-bold tracking-[-0.02em] sm:text-[2.125rem]">
-      {children}
-    </h2>
-  );
-}
-
-/**
- * The site's home page, open to everyone: the question fills the first screen; below it the trains through the gate, the
- * three answers and where to go.
- */
+/** The site's home page, open to everyone: the railway's story, then where to go. */
 export default function Home() {
   return (
-    <main className="flex-1 pb-28">
-      <HeroIntro>
-        <section
-          aria-labelledby="question"
-          className="relative isolate flex min-h-[calc(100svh-var(--header))] flex-col items-center justify-center overflow-hidden px-4 pt-10 pb-[26vh] text-center sm:px-6"
-        >
-          <h1
-            id="question"
-            data-intro
-            className="max-w-[22ch] font-display text-[2.75rem] leading-[0.98] font-extrabold tracking-[-0.03em] text-balance sm:text-[clamp(3.5rem,6.6vw,6rem)]"
-          >
-            Did this pull request make your LLM app worse?
-          </h1>
-          <p data-intro className="mt-7 max-w-[56ch] text-lg text-ink-2 md:text-xl md:leading-relaxed">
-            On every pull request, llm-release-gate runs the version on <Code>main</Code> and the version in the request on the
-            same test cases and posts the verdict as a comment.
-          </p>
-          <div data-intro className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link href="/docs/start" className="rounded-md bg-ink px-5 py-2.5 font-bold text-paper hover:bg-ink/85">
-              Get started
-            </Link>
-            <Link href="/docs/how-it-works" className="rounded-md border border-ink-3/50 px-5 py-2.5 font-bold hover:border-ink">
-              How it works
-            </Link>
-          </div>
-          <HeroRails />
-          <a data-intro href="#examples" className="absolute bottom-5 flex flex-col items-center gap-1 text-sm text-ink-2 hover:text-ink">
-            Four example pull requests
-            <svg data-cue aria-hidden viewBox="0 0 16 16" className="size-4">
-              <path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </a>
-        </section>
-      </HeroIntro>
-
-      <div className="mx-auto w-full max-w-[76rem] px-4 sm:px-6 lg:px-10">
-        <section aria-labelledby="examples" className="scroll-mt-20 pt-16 sm:pt-20">
-          <H2 id="examples">Four example pull requests</H2>
-          <div className="mt-8">
-            <Figure
-              framed={false}
-              alt={SCENE_ALT}
-              caption="The pull requests are made up. Where one changes the app, both versions run the same ten cases 5 times (the default k), or buy rounds up to a money limit; δ is 5 points."
-            >
-              <GateScene />
-            </Figure>
-          </div>
-        </section>
-
-        <section aria-labelledby="answers" className="mt-24 sm:mt-32">
-          <H2 id="answers">Three answers</H2>
-          <LampsReveal>
-            <div className="mt-8 overflow-hidden rounded-lg border border-line bg-panel">
-              <div className="hidden grid-cols-[13rem_1fr] gap-x-8 border-b border-line px-6 py-2.5 text-sm text-ink-2 md:grid">
-                <span>Answer</span>
-                <span>When</span>
-              </div>
-              {ANSWERS.map(({ lamp, name, when }) => (
-                <div key={name} className="grid gap-x-8 gap-y-2 border-line px-5 py-5 not-last:border-b sm:px-6 md:grid-cols-[13rem_1fr]">
-                  <div className="flex items-center gap-3 self-start">
-                    <span data-lamp className="inline-flex">
-                      <LampDot lamp={lamp} className="size-4" />
-                    </span>
-                    <span className="font-display text-xl font-bold">{name}</span>
-                  </div>
-                  <p>{when}</p>
-                </div>
-              ))}
-            </div>
-          </LampsReveal>
-          <p className="mt-6 max-w-[68ch]">
-            <strong>δ</strong> (delta) is the loss you accept, 5 points by default, set in <Code>gate.yaml</Code> on the target
-            branch. The gate runs both versions 5 times by default and decides only when the runs show it. A gate that runs each
-            version once lets noise alone block a request: in the support chat example, the first runs differ by 10 points.{" "}
-            <A href="/docs/how-it-decides">How it decides</A> shows the author&apos;s measurement.
-          </p>
-        </section>
-
-        <section aria-labelledby="where" className="mt-24 sm:mt-32">
-          <H2 id="where">Where to go</H2>
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
-            {PATHS.map(({ reader, body }) => (
-              <div key={reader} className="rounded-lg border border-line bg-panel p-5 sm:p-6">
-                <h3 className="font-display text-xl leading-snug font-bold">{reader}</h3>
-                <p className="mt-3 text-ink-2">{body}</p>
-              </div>
-            ))}
-          </div>
-          <p className="mt-5 max-w-[68ch] text-ink-2">
-            The gate&apos;s repository is public on{" "}
-            <a href="https://github.com/Ilya-Grigoryev/llm-release-gate" className="underline">GitHub</a>, under the MIT
-            license.
-          </p>
-        </section>
-      </div>
+    <main className="flex-1">
+      <WinterLine />
+      <section aria-labelledby="where" className="px-4 pt-20 pb-24 sm:px-6 lg:px-16">
+        <h2 id="where" className="font-display text-[1.75rem] leading-tight font-bold tracking-[-0.02em] sm:text-[2.125rem]">
+          Where to go
+        </h2>
+        <div className="mt-10 grid gap-8 md:grid-cols-3 lg:gap-10">
+          {TICKETS.map((ticket) => (
+            <Ticket key={ticket.reader} {...ticket} />
+          ))}
+        </div>
+        <div aria-hidden className="track -mx-4 mt-20 sm:-mx-6 lg:-mx-16" />
+        <p className="mt-8 text-ink-2">
+          AgentiCI is open source under the MIT license, on{" "}
+          <a href="https://github.com/iliagrig/llm-release-gate" className="underline underline-offset-4">
+            GitHub
+          </a>{" "}
+          as llm-release-gate.
+        </p>
+      </section>
     </main>
   );
 }

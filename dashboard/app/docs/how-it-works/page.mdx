@@ -2,7 +2,7 @@ export const metadata = { title: "How it works" };
 
 # How it works
 
-On every pull request, the gate runs two versions of your LLM application on the same test cases: the version on the
+On every pull request, AgentiCI, the gate, runs two versions of your LLM application on the same test cases: the version on the
 target branch and the version in the request, several times each. It scores both and comments whether the runs show
 the mean score dropped by more than you allow.
 
@@ -31,6 +31,10 @@ rewrites the cancellation rule in its system prompt.
    [dashboard](/docs/dashboard) reads the runs from the build artifacts.
 
 <Fig id="how-it-works-1" caption={"One pull request through the gate. Both versions run on the same cases, each with its own code; the gate compares them and answers in the request. Example numbers."} alt={"Two versions of the application, the one on the target branch and the one in the request, are checked out side by side. If their version hashes are equal, the gate stops and reports \"unchanged\". Otherwise both run on the same 20 cases and checks score each run. In this example both run 5 times. Two cases get worse in every run and the mean score falls from 0.800 to 0.725, a drop of 7.5 points against an allowed 5. Five runs cannot yet tell whether the loss exceeds 5 points, but three checks broke in every run, and the gate blocks. The result is a comment for this pipeline on the pull request: pass, block or not sure yet (inconclusive)."} />
+
+## Four example pull requests
+
+<Fig id="how-it-works-3" caption={"The pull requests are made up. Where one changes the app, both versions run the same ten cases 5 times (the default `k`), or buy rounds up to a money limit; δ is 5 points."} alt={"Two trains, main and the request, pass the same cases, then their tracks join into one. When the request passes, its train takes the joined track and a barrier stops main's; when it is blocked, it is the other way round; when the gate is not sure yet, barriers stop both. Example 1, invoice reader, newer model snapshot: main 0.925, request 0.920 over 11 rounds bought within a money limit, pass; one case lost a field in 2 of 11 runs. Example 2, booking assistant, shorter system prompt: main 0.800, request 0.500 over 5 runs, block; the three cases where the assistant acts for someone other than the caller went from 1 to 0 in every run. Example 3, booking assistant, README and CI changes: unchanged, nothing ran. Example 4, support chat, typo fixes: main 0.640, request 0.620 over 5 runs, not sure yet; the first run of each alone, 0.700 and 0.600, shows a drop of 10 points. In the author's measurement, one unchanged version of a support agent scored between 0.4 and 0.7 on the same 10 cases over 11 runs."} />
 
 ## What a version is
 

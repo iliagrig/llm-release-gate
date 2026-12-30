@@ -83,7 +83,319 @@
   }
 }
 
+/* The home page: a winter dusk in both themes, around the railway (components/home). */
+:root:has([data-winter]) {
+  color-scheme: dark;
+  --paper: #131a3e;
+  --ink: #ffffff;
+  --ink-2: #dbe2ff;
+  --ink-3: #a9b4e6;
+  --line: #3a4580;
+  --base-ink: #8fc2ff;
+  --cand-ink: #ffa276;
+  --lantern: #ffd9a0;
+}
+
+:root:has([data-winter]) body > header {
+  border-bottom-width: 0;
+  background: linear-gradient(var(--paper), color-mix(in srgb, var(--paper) 70%, transparent) 55%, transparent);
+  backdrop-filter: none;
+}
+
+.winter-sky {
+  background: linear-gradient(#1f2a5c, #6d6ea9 45%, #dfe4ff 75%);
+}
+
+/* Darkens the picture under the text: on the left, on phones at the bottom. */
+.winter-veil {
+  --night: 19 26 62;
+  background: linear-gradient(0deg, rgb(var(--night)) 0, rgb(var(--night) / 0.86) 38%, transparent 66%);
+}
+
+/* A small phone: the first headline reaches the upper half. */
+@media (max-height: 42rem) {
+  .winter-veil {
+    background: linear-gradient(0deg, rgb(var(--night)) 0, rgb(var(--night) / 0.8) 50%, transparent 85%);
+  }
+}
+
+@media (min-width: 768px) {
+  .winter-veil {
+    background: linear-gradient(90deg, rgb(var(--night) / 0.92) 0, rgb(var(--night) / 0.8) 18rem, rgb(var(--night) / 0.58) 33rem, rgb(var(--night) / 0.18) 45rem, transparent 57rem);
+  }
+}
+
+/* A phone on its side, or a zoomed-in window: the text covers most of the picture. */
+@custom-variant short (@media (max-height: 35rem));
+
+@media (max-height: 35rem) {
+  .winter-veil {
+    background: rgb(var(--night) / 0.72);
+  }
+}
+
+@layer components {
+  [data-stop] {
+    text-shadow: 0 0 0.75rem var(--paper);
+  }
+
+  /* Text of the story: it rises when its stop comes up and leaves while the camera moves on. Without the scene it stays. */
+  [data-rise] {
+    transition:
+      opacity 0.5s,
+      translate 0.7s cubic-bezier(0.2, 0.9, 0.3, 1);
+    transition-delay: calc(var(--i) * 55ms);
+  }
+
+  [data-live] [data-stop]:not([data-on], :focus-within) [data-rise] {
+    opacity: 0;
+    translate: 0 0.6em;
+    transition-duration: 0.25s;
+    transition-delay: 0s;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html:has([data-winter]) {
+      scroll-behavior: smooth;
+    }
+  }
+
+  /* The station board hangs from the top of the window and drops in on its rods. */
+  .board-hanger {
+    position: absolute;
+    top: calc(var(--header) + 0.5rem);
+    inset-inline: 1rem;
+    translate: 0 calc(-100% - var(--header) - 8rem);
+    transition: translate 0.5s cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+
+  .board-hanger[data-shown] {
+    translate: none;
+    transition: translate 0.8s cubic-bezier(0.25, 1.35, 0.45, 1);
+  }
+
+  .board-hanger::before {
+    content: "";
+    position: absolute;
+    inset: -8rem 12% 100%;
+    border-inline: 3px solid #060a20;
+  }
+
+  @media (min-width: 640px) {
+    .board-hanger {
+      inset-inline: 1.5rem auto;
+      width: 29rem;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .board-hanger {
+      top: calc(var(--header) + 1.5rem);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .board-hanger {
+      left: 4rem;
+    }
+  }
+
+  @media (max-height: 35rem) {
+    .board-hanger {
+      inset-inline: auto 1rem;
+      top: calc(var(--header) + 0.25rem);
+      width: 19rem;
+    }
+  }
+
+  /* Split-flap cells (components/home/board.tsx): each holds the upper and lower half, then the two that move. */
+  .flaps {
+    --w: min(1.375rem, (100vw - 7.75rem) / 16);
+    --h: 1.625rem;
+    display: inline-flex;
+    gap: 2px;
+    color: #fff3d6;
+    font: 700 1.0625rem / var(--h) var(--font-code), monospace;
+  }
+
+  @media (min-width: 768px) and (min-height: 35.01rem) {
+    .flaps {
+      --w: 1.5rem;
+      --h: 2.125rem;
+      font-size: 1.375rem;
+    }
+  }
+
+  @media (max-height: 35rem) {
+    .flaps {
+      --w: 0.9375rem;
+      font-size: 0.9375rem;
+    }
+  }
+
+  .flaps > span {
+    position: relative;
+    width: var(--w);
+    height: var(--h);
+    perspective: 6rem;
+  }
+
+  .flaps i {
+    position: absolute;
+    inset: 0 0 50%;
+    overflow: hidden;
+    border-radius: 3px 3px 0 0;
+    background: #1d2547;
+    font-style: normal;
+    text-align: center;
+    white-space: pre;
+  }
+
+  .flaps i::before {
+    content: attr(data-c);
+    display: block;
+    height: var(--h);
+  }
+
+  .flaps i:nth-child(even) {
+    inset: calc(50% + 1px) 0 0;
+    border-radius: 0 0 3px 3px;
+    background: #262f57;
+    transform-origin: top;
+  }
+
+  .flaps i:nth-child(even)::before {
+    margin-top: calc(var(--h) / -2 - 1px);
+  }
+
+  .flaps i:nth-child(3) {
+    transform-origin: bottom;
+  }
+
+  .flaps i:nth-child(n + 3) {
+    visibility: hidden;
+  }
+
+  /* A test's lamp, as bright as its score. A ring marks a case that got worse. */
+  .bulb {
+    position: relative;
+    flex: 0 1 0.875rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    outline: 2px solid transparent;
+    outline-offset: 3px;
+    background: #262f57;
+  }
+
+  .bulb::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fffbe9, #ffd27a 55%, #ffab3d);
+    box-shadow: 0 0 0.75rem #ffb84d;
+    opacity: var(--level);
+    transition: opacity 0.25s calc(var(--i) * 35ms);
+  }
+
+  .bulb[data-worse] {
+    outline-color: #ff7a66;
+  }
+
+  /* The train on the line map (components/home/winter-line.tsx): 40px a stop. */
+  .line-train {
+    position: absolute;
+    top: calc(1.5rem - 11px);
+    right: calc(1.5rem - 7px);
+    width: 14px;
+    height: 22px;
+    border-radius: 7px;
+    background: var(--lantern);
+    box-shadow: 0 0 14px var(--lantern);
+    pointer-events: none;
+    translate: 0 calc(var(--at, 0) * 40px);
+  }
+
+  /* Paper of a railway ticket: a button with a notch in both sides, and a card torn along the line under its title. */
+  .ticket-button {
+    position: relative;
+    isolation: isolate;
+    color: var(--paper);
+    text-shadow: none;
+  }
+
+  .ticket-button::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 0.375rem;
+    background: var(--lantern);
+    mask:
+      radial-gradient(circle at 0 50%, transparent 0.5rem, #000 0.54rem) 0 / 51% 100% no-repeat,
+      radial-gradient(circle at 100% 50%, transparent 0.5rem, #000 0.54rem) 100% / 51% 100% no-repeat;
+    transition: background 0.2s;
+  }
+
+  .ticket-button:hover::before {
+    background: #ffe9c7;
+  }
+
+  .ticket {
+    --ink: #131a3e; /* the focus ring too */
+    color: var(--ink);
+    filter: drop-shadow(0 1.25rem 1.5rem rgb(6 10 32 / 0.5));
+    rotate: var(--tilt);
+    transition:
+      rotate 0.35s cubic-bezier(0.3, 1.6, 0.5, 1),
+      translate 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+
+  .ticket:is(:hover, :focus-within) {
+    rotate: 0deg;
+    translate: 0 -0.375rem;
+  }
+
+  .ticket > * {
+    --cut: 0.625rem;
+    position: relative;
+    background: var(--stock);
+  }
+
+  .ticket > :first-child {
+    border-radius: 0.75rem 0.75rem 0 0;
+    mask:
+      radial-gradient(circle at 0 100%, transparent var(--cut), #000 calc(var(--cut) + 0.5px)) 0 / 51% 100% no-repeat,
+      radial-gradient(circle at 100% 100%, transparent var(--cut), #000 calc(var(--cut) + 0.5px)) 100% / 51% 100% no-repeat;
+  }
+
+  .ticket > :last-child {
+    border-radius: 0 0 0.75rem 0.75rem;
+    mask:
+      radial-gradient(circle at 0 0, transparent var(--cut), #000 calc(var(--cut) + 0.5px)) 0 / 51% 100% no-repeat,
+      radial-gradient(circle at 100% 0, transparent var(--cut), #000 calc(var(--cut) + 0.5px)) 100% / 51% 100% no-repeat;
+  }
+
+  .ticket > :last-child::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    inset-inline: 1rem;
+    border-top: 2px dashed color-mix(in srgb, var(--ink) 40%, transparent);
+  }
+
+  /* A track across the page. */
+  .track {
+    height: 1rem;
+    background:
+      linear-gradient(var(--ink-3), var(--ink-3)) 0 25% / 100% 2px no-repeat,
+      linear-gradient(var(--ink-3), var(--ink-3)) 0 75% / 100% 2px no-repeat,
+      repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 20px);
+  }
+}
+
 @theme inline {
+  --color-lantern: var(--lantern);
   --color-paper: var(--paper);
   --color-canvas: var(--canvas);
   --color-panel: var(--panel);
@@ -324,21 +636,7 @@ body {
   }
 }
 
-/* The home page's opening hides these parts until GSAP plays it (components/home/motion.tsx); without it, they show after 2 s. */
-@media (prefers-reduced-motion: no-preference) {
-  [data-intro] {
-    opacity: 0;
-    animation: intro-fallback 0s 2s forwards;
-  }
-}
-
-@keyframes intro-fallback {
-  to {
-    opacity: 1;
-  }
-}
-
-/* The home scene's comment, when the gate edits it from the placeholder into the report: a ring that fades. */
+/* The example scene's comment, when the gate edits it from the placeholder into the report: a ring that fades. */
 @keyframes comment-edit {
   from {
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--base) 50%, transparent);

@@ -4,13 +4,13 @@ import Connect1 from "./connect-1";
 import Connect2 from "./connect-2";
 import Dashboard1 from "./dashboard-1";
 import Dashboard2 from "./dashboard-2";
-import Home1 from "./home-1";
 import HowItDecides1 from "./how-it-decides-1";
 import HowItDecides2 from "./how-it-decides-2";
 import HowItDecides3 from "./how-it-decides-3";
 import HowItDecides4 from "./how-it-decides-4";
 import HowItWorks1 from "./how-it-works-1";
 import HowItWorks2 from "./how-it-works-2";
+import HowItWorks3 from "./how-it-works-3";
 import Limits1 from "./limits-1";
 import Limits2 from "./limits-2";
 import Method1 from "./method-1";
@@ -31,13 +31,13 @@ const FIGURES: Record<string, { Component: ComponentType<{ alt: string }>; wide?
   "connect-2": { Component: Connect2, wide: true },
   "dashboard-1": { Component: Dashboard1, wide: true },
   "dashboard-2": { Component: Dashboard2, wide: true },
-  "home-1": { Component: Home1, wide: true, framed: false },
   "how-it-decides-1": { Component: HowItDecides1 },
   "how-it-decides-2": { Component: HowItDecides2 },
   "how-it-decides-3": { Component: HowItDecides3, wide: true },
   "how-it-decides-4": { Component: HowItDecides4, wide: true },
   "how-it-works-1": { Component: HowItWorks1, wide: true },
   "how-it-works-2": { Component: HowItWorks2 },
+  "how-it-works-3": { Component: HowItWorks3, wide: true, framed: false },
   "limits-1": { Component: Limits1 },
   "limits-2": { Component: Limits2, wide: true },
   "method-1": { Component: Method1 },
