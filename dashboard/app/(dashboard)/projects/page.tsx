@@ -11,9 +11,9 @@ const install = () => `https://github.com/apps/${env("GITHUB_APP_SLUG")}/install
 function Landing() {
   return (
     <section className="mx-auto max-w-2xl py-16">
-      <h1 className="text-4xl font-semibold tracking-tight">What the release gate decided, case by case</h1>
+      <h1 className="text-4xl font-semibold tracking-tight">What AgentiCI decided, case by case</h1>
       <p className="mt-4 text-lg text-ink-2">
-        llm-release-gate runs the old and the new version of your LLM pipeline on each pull request and blocks the merge when
+        AgentiCI runs the old and the new version of your LLM pipeline on each pull request and blocks the merge when
         quality drops. Here you see what it decided, on which cases, and what the model answered on each side.
       </p>
       <form action="/api/auth/login" className="mt-8">

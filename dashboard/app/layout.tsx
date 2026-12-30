@@ -15,8 +15,8 @@ const body = Atkinson_Hyperlegible({
 const code = JetBrains_Mono({ variable: "--font-code", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: "Release gate", template: "%s | Release gate" },
-  description: "llm-release-gate: a CI release gate for LLM apps, and the runs it decided on your pull requests.",
+  title: { default: "AgentiCI", template: "%s | AgentiCI" },
+  description: "AgentiCI: a CI release gate for LLM apps, and the runs it decided on your pull requests.",
   robots: { index: false, follow: false },
 };
 
@@ -62,7 +62,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div className="flex h-full items-center gap-4 px-4 whitespace-nowrap sm:gap-6 sm:px-6">
             <Link href="/" className="flex shrink-0 items-center gap-2 font-display text-base font-extrabold tracking-tight sm:text-lg">
               <Mark />
-              release gate
+              AgentiCI
             </Link>
             <SiteNav />
             <div className="ml-auto">

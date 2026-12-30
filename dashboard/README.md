@@ -2,7 +2,7 @@
 
 A web app that keeps the runs of the gate action and shows them per repository: the verdict of each pull request, the
 cases that changed between the two versions, and each run's answer, checks and steps on both sides. It runs on Vercel at
-https://llm-release-gate.vercel.app.
+https://llm-release-gate.iliagrig.com (also at https://llm-release-gate.vercel.app, which the App's webhook calls).
 
 ## How runs get here
 

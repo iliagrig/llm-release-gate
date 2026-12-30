@@ -345,7 +345,7 @@ comment and posts nothing.
 
 ## Dashboard
 
-[`dashboard/`](dashboard/) is a web app that keeps the gate's runs: https://llm-release-gate.vercel.app. Install its
+[`dashboard/`](dashboard/) is a web app that keeps the gate's runs: https://llm-release-gate.iliagrig.com. Install its
 GitHub App on the repositories that run the gate action and sign in with GitHub to see each pull request's verdict, the
 cases that changed between the two versions, and the answer, checks and steps of every run on both sides. The project's
 workflow needs no change; how it works and how to run it is in its [README](dashboard/README.md).

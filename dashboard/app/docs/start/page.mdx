@@ -2,8 +2,8 @@ export const metadata = { title: "Get started" };
 
 # Get started
 
-This page takes you from a GitHub repository to a first pull request that the gate answers with a comment. Most steps
-end with a check on your machine, so mistakes show up before CI.
+This page takes you from a GitHub repository to a first pull request that AgentiCI, the gate, answers with a comment.
+Most steps end with a check on your machine, so mistakes show up before CI.
 
 ## Before you start
 
@@ -19,7 +19,8 @@ The examples use a made-up **invoice reader**: one model call reads the vendor, 
 
 ## 1. Add the dependency
 
-`uv add` pins the gate to a release and updates the lock file:
+`uv add` pins the gate to a release and updates the lock file. AgentiCI's package, command and repository are named
+`llm-release-gate`:
 
 ```sh
 uv add "llm-release-gate @ git+https://github.com/Ilya-Grigoryev/llm-release-gate" --tag v0.1.0-dev.25
