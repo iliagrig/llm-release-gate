@@ -29,8 +29,9 @@ export type Steps = {
 /**
  * Moves the page from stop to stop: a swipe, a turn of the wheel or a key press is one stop, however strong it is, and the
  * page does not rest between two. Past the last stop the page scrolls as usual. So it does everywhere when a stop's text
- * is taller than the window, or nobody could read the rest. Sets `data-held` on `root` while the texts stay in place, and
- * calls `changed` when the page sets out and when it arrives.
+ * is taller than the window, or nobody could read the rest. Sets `data-steps` on `root` where the page moves this way,
+ * `data-held` while the texts stay in place and `data-snap` for the first frames, so that the texts the server sent in
+ * their own places do not fade on top of each other. Calls `changed` when the page sets out and when it arrives.
  */
 export function steps(root: HTMLElement, stops: HTMLElement[], still: boolean, changed: () => void): Steps {
   const last = stops.length - 1;
@@ -48,7 +49,10 @@ export function steps(root: HTMLElement, stops: HTMLElement[], still: boolean, c
   let rest: number | null = null; // the stop where the page rests
   let frame = 0;
 
-  const hold = () => root.toggleAttribute("data-held", on && (target !== null || scrollY < top(last) - 1));
+  const hold = () => {
+    root.toggleAttribute("data-steps", on);
+    root.toggleAttribute("data-held", on && (target !== null || scrollY < top(last) - 1));
+  };
 
   const arrive = (i: number) => {
     scrollTo({ top: top(i), behavior: "instant" });
@@ -186,6 +190,8 @@ export function steps(root: HTMLElement, stops: HTMLElement[], still: boolean, c
   if (ends) document.addEventListener("scrollend", settle, { signal });
   root.addEventListener("click", onClick, { signal });
   root.addEventListener("focusin", onFocus, { signal });
+  root.toggleAttribute("data-snap", true);
+  requestAnimationFrame(() => requestAnimationFrame(() => root.toggleAttribute("data-snap", false)));
   hold();
 
   return {

@@ -161,17 +161,21 @@
     transition-delay: calc(var(--i) * 55ms);
   }
 
-  :is([data-live], [data-held]) [data-stop]:not([data-on]) > div {
+  :is([data-live], [data-steps]) [data-stop]:not([data-on]) > div {
     pointer-events: none;
   }
 
-  /* Held, all texts have one place, so focus alone must not show a second one: the page moves to its stop. */
-  [data-held] [data-stop]:not([data-on]) [data-rise],
+  /* Moving in steps, all texts share one place, so focus alone must not show a second one: the page moves to its stop. */
+  [data-steps] [data-stop]:not([data-on]) [data-rise],
   [data-live] [data-stop]:not([data-on], :focus-within) [data-rise] {
     opacity: 0;
     translate: 0 0.6em;
     transition-duration: 0.25s;
     transition-delay: 0s;
+  }
+
+  [data-snap] [data-rise] {
+    transition: none;
   }
 
   @media (prefers-reduced-motion: no-preference) {

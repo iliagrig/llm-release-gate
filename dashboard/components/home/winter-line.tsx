@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Board } from "./board";
 import type { Box, Railway, Tags } from "./scene";
 import { steps } from "./steps";
@@ -193,7 +193,8 @@ export function WinterLine() {
   const [scene, setScene] = useState<"loading" | "live" | "pictures">("loading");
   const [view, setView] = useState(() => viewAt(0));
 
-  useEffect(() => {
+  // Before the browser paints: the page may open at any stop, and the server sent the first one.
+  useLayoutEffect(() => {
     const el = root.current!;
     const stops = [...el.querySelectorAll<HTMLElement>("[data-stop]")];
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -210,6 +211,7 @@ export function WinterLine() {
       setView((v) => ((Object.keys(next) as (keyof typeof next)[]).every((k) => v[k] === next[k]) ? v : next));
     };
     const walk = steps(el, stops, still, update);
+    update();
     const onPointer = (e: PointerEvent) => {
       if (e.pointerType === "mouse" && !still) railway.current?.lean(e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5);
     };
