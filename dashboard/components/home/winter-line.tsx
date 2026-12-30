@@ -4,26 +4,28 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Board } from "./board";
 import type { Box, Railway, Tags } from "./scene";
+import { steps } from "./steps";
 import { atGate, BLOCK, meanAfter, PASS, runAt, STOPS, storyAt, UNSURE, type Story } from "./story";
 
-/** The page's position between 0 and STOPS - 1. Each stop holds for a while, then the scroll moves on to the next. */
+/** The page's position between 0 and STOPS - 1. */
 function position(stops: HTMLElement[]) {
   const tops = stops.map((s) => s.getBoundingClientRect().top);
   const i = tops.findLastIndex((top) => top <= 0);
   if (i < 0) return 0;
-  if (i === stops.length - 1) return i;
-  const q = -tops[i] / (tops[i + 1] - tops[i]);
-  return i + (q < 0.22 ? q * 0.4 : 0.088 + ((q - 0.22) / 0.78) * 0.912);
+  return i === stops.length - 1 ? i : i - tops[i] / (tops[i + 1] - tops[i]);
 }
 
-/** What the page shows at a position. Between two stops no text shows (`stop` is null) and the picture has the screen. */
-function viewAt(p: number) {
+/**
+ * What the page shows at a position, on its way to the stop `target` if there is one. Between two stops no text shows
+ * (`stop` is null) and the picture has the screen.
+ */
+function viewAt(p: number, target: number | null = null) {
   const near = Math.round(p);
   const story = storyAt(p);
   const decided = atGate(p);
   return {
     near,
-    stop: Math.abs(p - near) < 0.3 ? near : null,
+    stop: Math.abs(p - near) < 0.3 && near === (target ?? near) ? near : null,
     board: p > 0.5 && p < 5.5,
     story,
     decided,
@@ -76,8 +78,8 @@ function Stop({ i, on, board = true, children }: { i: number; on: number | null;
   return (
     <section id={LINE[i].id} data-stop data-on={on === i || undefined} className="min-h-[170svh] last:min-h-svh">
       <div
-        className={`sticky top-0 flex h-svh max-w-[29rem] flex-col items-start justify-end pt-(--header) pb-8 small:pb-6 md:pb-0 short:justify-center short:pb-0 ${
-          board ? "md:justify-start md:pt-[23.5rem] tight:pt-[18.5rem] short:max-w-[19rem] short:pt-(--header)" : "md:pb-16 lg:justify-center lg:pb-0 short:max-w-[36rem]"
+        className={`sticky top-0 flex h-svh max-w-[29rem] in-data-held:fixed in-data-held:inset-x-4 sm:in-data-held:inset-x-6 lg:in-data-held:inset-x-16 flex-col items-start justify-end pt-(--header) pb-6 md:pb-0 short:justify-center short:pb-0 ${
+          board ? "md:justify-start md:pt-[26rem] tight:pt-[19.5rem] short:max-w-[19rem] short:pt-(--header)" : "md:pb-16 lg:justify-center lg:pb-0 short:max-w-[36rem]"
         }`}
       >
         {children}
@@ -122,6 +124,17 @@ function Scores({ story, run }: { story: Story; run: number }) {
       Score after {run} {run === 1 ? "run" : "runs"}: your app now {percent("base")}, with the change {percent("cand")}.
     </p>
   );
+}
+
+/** Counts up to `to` one by one, so that the board shows each run, and back at once. */
+function useRuns(to: number) {
+  const [run, setRun] = useState(to);
+  useEffect(() => {
+    if (run === to) return;
+    const timer = setTimeout(() => setRun(run < to ? run + 1 : to), run < to ? 350 : 0);
+    return () => clearTimeout(timer);
+  }, [run, to]);
+  return run;
 }
 
 /** The first screen's board plays a whole check once, so the page shows what the product does before any scrolling. */
@@ -189,19 +202,20 @@ export function WinterLine() {
       railway.current?.dispose();
       railway.current = undefined;
     };
-    const onScroll = () => {
+    const update = () => {
       const p = still ? Math.round(position(stops)) : position(stops);
       el.style.setProperty("--at", String(p));
       railway.current?.go(p);
-      const next = viewAt(p);
+      const next = viewAt(p, walk.target());
       setView((v) => ((Object.keys(next) as (keyof typeof next)[]).every((k) => v[k] === next[k]) ? v : next));
     };
+    const walk = steps(el, stops, still, update);
     const onPointer = (e: PointerEvent) => {
       if (e.pointerType === "mouse" && !still) railway.current?.lean(e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5);
     };
     const pictures = () => {
       drop();
-      onScroll();
+      update();
       setScene("pictures");
     };
     const webgl = document.createElement("canvas").getContext("webgl2");
@@ -210,18 +224,19 @@ export function WinterLine() {
         if (gone) return;
         const named = Object.fromEntries(Array.from(tags.current!.children, (el) => [(el as HTMLElement).dataset.tag, el])) as Tags;
         railway.current = m.railway(canvas.current!, named, { still, onSlow: pictures, covers: () => coversIn(el) });
-        onScroll();
+        update();
         setScene("live");
       })
       .catch(() => !gone && pictures());
-    addEventListener("scroll", onScroll, { passive: true });
-    addEventListener("resize", onScroll);
+    addEventListener("scroll", update, { passive: true });
+    addEventListener("resize", update);
     addEventListener("pointermove", onPointer);
     return () => {
       gone = true;
       drop();
-      removeEventListener("scroll", onScroll);
-      removeEventListener("resize", onScroll);
+      walk.dispose();
+      removeEventListener("scroll", update);
+      removeEventListener("resize", update);
       removeEventListener("pointermove", onPointer);
     };
   }, []);
@@ -229,6 +244,7 @@ export function WinterLine() {
   useEffect(() => railway.current?.name(), [view, scene]);
 
   const { near, stop: on, story, run, decided } = view;
+  const played = useRuns(run);
   return (
     <div ref={root} data-winter data-live={scene !== "loading" || undefined} className="relative -mt-(--header)">
       <div aria-hidden className="winter-sky sticky top-0 h-lvh overflow-hidden">
@@ -339,7 +355,7 @@ export function WinterLine() {
       <div className="pointer-events-none absolute inset-0">
         <div className="sticky top-0 h-svh">
           <div aria-hidden data-shown={view.board || undefined} className="board-hanger">
-            <Board story={story} run={run} decided={decided} />
+            <Board story={story} run={decided ? run : played} decided={decided} />
           </div>
           <FirstBoard shown={near === 0} />
           <div className="pointer-events-auto contents">

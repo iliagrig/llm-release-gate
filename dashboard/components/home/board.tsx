@@ -29,7 +29,7 @@ async function turn(cell: HTMLElement, to: string, delay: number) {
   const shown = () => (cell.children[1] as HTMLElement).dataset.c;
   for (let spins = 2 + (delay % 3); shown() !== turning.get(cell); spins--) {
     const target = turning.get(cell)!;
-    const reel = DIGITS.includes(target) ? DIGITS : LETTERS;
+    const reel = DIGITS.includes(target) ? DIGITS : target === target.toUpperCase() ? LETTERS : LETTERS.toLowerCase();
     await flip(cell, spins > 0 ? reel[Math.floor(Math.random() * reel.length)] : target);
   }
   turning.delete(cell);
@@ -90,35 +90,41 @@ const percent = (score: number) => `${Math.round(score * 100)}%`;
 export function Board({ story, run, decided }: { story: Story; run: number; decided: boolean }) {
   const verdict = VERDICT[story.outcome];
   return (
-    <div className="grid gap-2 rounded-xl border border-white/10 bg-[#0b1029] p-3.5 text-sm text-ink-2 shadow-[0_24px_60px_-12px_#060a20] md:gap-2.5 md:p-5 md:text-base tight:gap-2 tight:p-3.5 tight:text-sm short:gap-2 short:p-3.5 short:text-sm">
-      <div className="flex items-center justify-between gap-3 leading-tight">
-        <span className="flex items-center gap-2 font-bold text-ink">
-          <svg aria-hidden viewBox="0 0 16 16" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6">
+    <div className="grid gap-1.5 rounded-xl border border-white/10 bg-[#0b1029] px-3.5 py-3 text-sm text-ink-2 shadow-[0_24px_60px_-12px_#060a20] md:gap-2.5 md:p-5 md:text-base tight:gap-1.5 tight:px-3.5 tight:py-3 tight:text-sm short:gap-1.5 short:px-3.5 short:py-3 short:text-sm">
+      <div className="flex items-center gap-2">
+        <Flaps text={story.title} cells={18} className="title" />
+        <span className="text-ink-3 md:text-xl tight:text-base short:text-sm">#{story.pr}</span>
+      </div>
+      <div className="flex items-center gap-2 leading-tight whitespace-nowrap">
+        <span className="flex items-center gap-1 rounded-full bg-[#238636] py-0.5 pr-2.5 pl-2 text-sm font-bold text-white short:text-xs">
+          <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.8">
             <circle cx="4" cy="3.5" r="1.75" />
             <circle cx="4" cy="12.5" r="1.75" />
             <circle cx="12" cy="12.5" r="1.75" />
             <path d="M4 5.25v5.5M12 10.75V6.5a2 2 0 0 0-2-2H7.5M9.25 2.5l-2 2 2 2" />
           </svg>
-          Pull request
-          <span className="-ml-1 font-normal text-ink-2 max-sm:hidden short:hidden">to {story.app}</span>
+          Open
         </span>
         <span>
-          {story.base.length} tests, {decided ? `${run} runs each` : `run ${run} of ${story.runs}`}
+          Pull request <span className="max-[22rem]:hidden short:hidden">to {story.app}</span>
         </span>
       </div>
-      <Flaps text={story.board} cells={16} />
+      <div className="mt-1 flex justify-between gap-3 border-t border-white/15 pt-2 text-sm leading-tight md:pt-2.5 tight:pt-2 short:pt-1.5">
+        <span>{story.base.length} tests</span>
+        <span>{decided ? `${run} runs each` : `run ${run} of ${story.runs}`}</span>
+      </div>
       {(["base", "cand"] as const).map((arm) => (
-        <div key={arm} className="grid grid-cols-[4.25rem_1fr_auto] items-center gap-2 leading-tight md:grid-cols-[7.75rem_1fr_auto] md:gap-3 short:grid-cols-[4.25rem_1fr_auto] short:gap-2">
+        <div key={arm} className="grid grid-cols-[4.25rem_1fr_auto] items-center gap-2 leading-tight min-[23rem]:grid-cols-[6.75rem_1fr_auto] md:grid-cols-[7.75rem_1fr_auto] md:gap-3 short:grid-cols-[4.25rem_1fr_auto] short:gap-2">
           <span className={arm === "base" ? "text-base-ink" : "text-cand-ink"}>{arm === "base" ? "Your app now" : "With the change"}</span>
           <span className="flex items-center justify-between gap-px">
             {story[arm].map((mean, k) => (
-              <Mark key={`${story.board} ${run} ${k}`} score={decided ? mean : caseScore(story, arm, k, run - 1)} delay={k} />
+              <Mark key={`${story.pr} ${run} ${k}`} score={decided ? mean : caseScore(story, arm, k, run - 1)} delay={k} />
             ))}
           </span>
           <Flaps text={percent(meanAfter(story, arm, run - 1))} cells={3} />
         </div>
       ))}
-      <div className="mt-1 flex items-center justify-between gap-3 border-t border-white/15 pt-3">
+      <div className="mt-1 flex items-center justify-between gap-3 border-t border-white/15 pt-2 md:pt-3 tight:pt-2 short:pt-1.5">
         <Flaps text={decided ? verdict.text : "TESTING"} cells={8} className={decided ? verdict.color : ""} />
         <span className="merge" data-outcome={decided ? story.outcome : undefined}>
           {decided ? verdict.merge : "Merge waits"}

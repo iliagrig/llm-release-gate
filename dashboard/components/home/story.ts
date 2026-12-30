@@ -3,14 +3,15 @@ import { EXAMPLES, type Arm, type Outcome } from "@/components/docs/figures/exam
 /** What the home page tells, a stop of the scroll each: 0 what it does, 1 one run, 2 five runs, 3–5 the verdicts, 6 the end. */
 export const STOPS = 7;
 
-/** One of the docs' made-up pull requests, by its name on the board: each case's mean score over the runs, for both versions. */
-export type Story = { app: string; board: string; outcome: Outcome; runs: number; base: number[]; cand: number[] };
+/** One of the docs' made-up pull requests, its title cut to fit the board: each case's mean score over the runs, for both versions. */
+export type Story = { app: string; title: string; pr: number; outcome: Outcome; runs: number; base: number[]; cand: number[] };
 
-function story(outcome: Outcome, board: string): Story {
+function story(outcome: Outcome, pr: number, title: string): Story {
   const ex = EXAMPLES.find((e) => e.outcome === outcome)!;
   return {
     app: ex.app,
-    board,
+    title,
+    pr,
     outcome,
     runs: Number(ex.comment.match(/, (\d+) runs of each version/)![1]),
     base: ex.cases.map((c) => c[1]),
@@ -18,9 +19,9 @@ function story(outcome: Outcome, board: string): Story {
   };
 }
 
-export const UNSURE = story("not sure yet", "TYPO FIXES");
-export const BLOCK = story("block", "SHORTER PROMPT");
-export const PASS = story("pass", "NEW MODEL");
+export const UNSURE = story("not sure yet", 87, "Fix prompt typos");
+export const BLOCK = story("block", 42, "Shorten the prompt");
+export const PASS = story("pass", 73, "Use a newer model");
 
 /** The pull request on stage at a scroll position: they change half way between the verdicts' stops. */
 export const storyAt = (p: number): Story => (p < 3.5 ? BLOCK : p < 4.5 ? UNSURE : PASS);
