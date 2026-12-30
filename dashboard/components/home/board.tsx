@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { caseScore, type Story } from "./story";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { caseScore, meanAfter, type Story } from "./story";
 
 const LETTERS = "ABCDEFGHIKLMNOPRSTUVWY";
 const DIGITS = "0123456789";
@@ -60,43 +60,69 @@ function Flaps({ text, cells, className = "" }: { text: string; cells: number; c
   );
 }
 
+/** A test's result: a tick, a cross, or the share of its score as a ring. */
+function Mark({ score, delay }: { score: number; delay: number }) {
+  const state = score >= 1 ? "passed" : score <= 0 ? "failed" : "mixed";
+  return (
+    <i className="mark" data-state={state} style={{ "--score": score, "--i": delay } as CSSProperties}>
+      {state !== "mixed" && (
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round">
+          <path d={state === "passed" ? "M4 8.5l2.75 2.75L12 5.5" : "M5 5l6 6M11 5l-6 6"} />
+        </svg>
+      )}
+    </i>
+  );
+}
+
 const VERDICT = {
-  "not sure yet": { text: "NOT SURE", color: "text-[#ffc24d]" },
-  block: { text: "BLOCK", color: "text-[#ff7a66]" },
-  pass: { text: "PASS", color: "text-[#6fe3a0]" },
-  unchanged: { text: "", color: "" },
+  "not sure yet": { text: "NOT SURE", color: "text-[#ffc24d]", merge: "Needs more runs" },
+  block: { text: "BLOCK", color: "text-[#ff7a66]", merge: "Merge blocked" },
+  pass: { text: "PASS", color: "text-[#6fe3a0]", merge: "Merge" },
+  unchanged: { text: "", color: "", merge: "" },
 };
 
+const percent = (score: number) => `${Math.round(score * 100)}%`;
+
 /**
- * The station board that hangs over the text: the pull request on stage, a lamp per case and the mean score of both
- * versions, the run and the verdict. Decoration for the eye; the stops say the same in text.
+ * A pull request on a station board: its tests on the app as it is and with the change, the verdict, the merge button.
+ * Decoration for the eye; the stops say the same in text.
  */
-export function Board({ story, run, decided, scores }: { story: Story; run: number; decided: boolean; scores: [string, string] }) {
+export function Board({ story, run, decided }: { story: Story; run: number; decided: boolean }) {
   const verdict = VERDICT[story.outcome];
   return (
-    <div className="grid gap-2 rounded-xl border border-white/10 bg-[#0b1029] p-3.5 text-sm text-ink-2 shadow-[0_24px_60px_-12px_#060a20] md:gap-2.5 md:p-5 md:text-base">
+    <div className="grid gap-2 rounded-xl border border-white/10 bg-[#0b1029] p-3.5 text-sm text-ink-2 shadow-[0_24px_60px_-12px_#060a20] md:gap-2.5 md:p-5 md:text-base tight:gap-2 tight:p-3.5 tight:text-sm short:gap-2 short:p-3.5 short:text-sm">
+      <div className="flex items-center justify-between gap-3 leading-tight">
+        <span className="flex items-center gap-2 font-bold text-ink">
+          <svg aria-hidden viewBox="0 0 16 16" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <circle cx="4" cy="3.5" r="1.75" />
+            <circle cx="4" cy="12.5" r="1.75" />
+            <circle cx="12" cy="12.5" r="1.75" />
+            <path d="M4 5.25v5.5M12 10.75V6.5a2 2 0 0 0-2-2H7.5M9.25 2.5l-2 2 2 2" />
+          </svg>
+          Pull request
+          <span className="-ml-1 font-normal text-ink-2 max-sm:hidden short:hidden">to {story.app}</span>
+        </span>
+        <span>
+          {story.base.length} tests, {decided ? `${run} runs each` : `run ${run} of ${story.runs}`}
+        </span>
+      </div>
       <Flaps text={story.board} cells={16} />
-      {(["base", "cand"] as const).map((arm, a) => (
-        <div key={arm} className="grid grid-cols-[3.75rem_1fr_auto] items-center gap-2 md:grid-cols-[4.25rem_1fr_auto] md:gap-3">
-          <span className={arm === "base" ? "text-base-ink" : "text-cand-ink"}>{arm === "base" ? "main" : "request"}</span>
-          <span className="flex items-center justify-between">
+      {(["base", "cand"] as const).map((arm) => (
+        <div key={arm} className="grid grid-cols-[4.25rem_1fr_auto] items-center gap-2 leading-tight md:grid-cols-[7.75rem_1fr_auto] md:gap-3 short:grid-cols-[4.25rem_1fr_auto] short:gap-2">
+          <span className={arm === "base" ? "text-base-ink" : "text-cand-ink"}>{arm === "base" ? "Your app now" : "With the change"}</span>
+          <span className="flex items-center justify-between gap-px">
             {story[arm].map((mean, k) => (
-              <i
-                key={k}
-                className="bulb"
-                data-worse={(decided && arm === "cand" && story.cand[k] < story.base[k]) || undefined}
-                style={{ "--level": decided ? mean : caseScore(story, arm, k, run - 1), "--i": k } as React.CSSProperties}
-              />
+              <Mark key={`${story.board} ${run} ${k}`} score={decided ? mean : caseScore(story, arm, k, run - 1)} delay={k} />
             ))}
           </span>
-          <Flaps text={scores[a]} cells={5} />
+          <Flaps text={percent(meanAfter(story, arm, run - 1))} cells={3} />
         </div>
       ))}
-      <div className="flex items-center justify-between gap-3">
-        <span className="flex items-center gap-2">
-          run <Flaps text={String(run).padStart(2)} cells={2} />
+      <div className="mt-1 flex items-center justify-between gap-3 border-t border-white/15 pt-3">
+        <Flaps text={decided ? verdict.text : "TESTING"} cells={8} className={decided ? verdict.color : ""} />
+        <span className="merge" data-outcome={decided ? story.outcome : undefined}>
+          {decided ? verdict.merge : "Merge waits"}
         </span>
-        <Flaps text={decided ? verdict.text : "RUNNING"} cells={8} className={decided ? verdict.color : ""} />
       </div>
     </div>
   );

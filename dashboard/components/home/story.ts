@@ -1,14 +1,15 @@
 import { EXAMPLES, type Arm, type Outcome } from "@/components/docs/figures/examples";
 
-/** What the home page tells, a stop of the scroll each: 0 the question, 1 one run, 2 five runs, 3–5 the verdicts, 6 the end. */
+/** What the home page tells, a stop of the scroll each: 0 what it does, 1 one run, 2 five runs, 3–5 the verdicts, 6 the end. */
 export const STOPS = 7;
 
 /** One of the docs' made-up pull requests, by its name on the board: each case's mean score over the runs, for both versions. */
-export type Story = { board: string; outcome: Outcome; runs: number; base: number[]; cand: number[] };
+export type Story = { app: string; board: string; outcome: Outcome; runs: number; base: number[]; cand: number[] };
 
 function story(outcome: Outcome, board: string): Story {
   const ex = EXAMPLES.find((e) => e.outcome === outcome)!;
   return {
+    app: ex.app,
     board,
     outcome,
     runs: Number(ex.comment.match(/, (\d+) runs of each version/)![1]),
@@ -21,14 +22,14 @@ export const UNSURE = story("not sure yet", "TYPO FIXES");
 export const BLOCK = story("block", "SHORTER PROMPT");
 export const PASS = story("pass", "NEW MODEL");
 
-/** The pull request on stage at a scroll position: the verdicts change half way between their stops. */
-export const storyAt = (p: number): Story => (p < 3.5 ? UNSURE : p < 4.5 ? BLOCK : PASS);
+/** The pull request on stage at a scroll position: they change half way between the verdicts' stops. */
+export const storyAt = (p: number): Story => (p < 3.5 ? BLOCK : p < 4.5 ? UNSURE : PASS);
 
 /** Whether the trains are at the gate, where the signal shows the verdict. */
 export const atGate = (p: number) => p > 2.62;
 
 /** The run (from 0) that the lamps show at a scroll position: the first at stop 1, all five by stop 2. */
-export const runAt = (p: number) => Math.min(UNSURE.runs - 1, Math.max(0, Math.floor((p - 1.55) / 0.11)));
+export const runAt = (p: number) => Math.min(BLOCK.runs - 1, Math.max(0, Math.floor((p - 1.55) / 0.11)));
 
 /**
  * The score of case `k` in run `r` (from 0). The examples state only means, so the lost points are spread over the runs:

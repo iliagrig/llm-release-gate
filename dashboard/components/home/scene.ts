@@ -7,7 +7,7 @@ import {
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Arm } from "@/components/docs/figures/examples";
-import { atGate, caseScore, runAt, storyAt, UNSURE } from "./story";
+import { atGate, BLOCK, caseScore, runAt, storyAt } from "./story";
 
 /*
  * A model railway in the snow at dusk. Trains run along x: main's rail at z = -TRACK and the request's at z = +TRACK pass
@@ -31,13 +31,13 @@ const KEYS: { p: number; eye: Point; look: Point; phone?: Point; train: number }
   { p: 0.55, eye: [20, 4.6, 14], look: [8, 1.8, -1], train: 8 },
   { p: 1, eye: [31, 7, 16.5], look: [21, 1.4, -0.5], train: 24 },
   { p: 1.6, eye: [47, 9, 18], look: [36, 1, -0.5], train: 40 },
-  { p: 2.1, eye: [46, 15, 17], look: [40, 0.5, 0], train: 54 },
-  { p: 2.6, eye: [48, 14, 17], look: [48, 1, 0], train: 56 },
-  { p: 3, eye: [50.5, 4.6, 11.5], look: [62, 2.5, -0.6], phone: [62, 4.1, -0.6], train: HALT },
-  { p: 3.5, eye: [51, 6.5, 12.5], look: [62.5, 2.4, -0.8], phone: [62.5, 4, -0.8], train: HALT },
-  { p: 4, eye: [52, 5, 13], look: [66.5, 2.6, -1.4], phone: [65.5, 4.2, -1.4], train: HALT },
-  { p: 4.5, eye: [52, 7, 13], look: [63.5, 2.2, -0.6], phone: [63.5, 3.8, -0.6], train: HALT },
-  { p: 5, eye: [52, 6.5, 17], look: [70, 2.2, -1], phone: [66, 3.6, 0], train: HALT },
+  { p: 2.1, eye: [50, 14, 17], look: [44.5, 0.5, 0], train: 54 },
+  { p: 2.6, eye: [50, 13, 17], look: [50, 1, 0], train: 56 },
+  { p: 3, eye: [52, 5, 13], look: [66.5, 2.6, -1.4], phone: [65.5, 7, -1.4], train: HALT },
+  { p: 3.5, eye: [51, 6.5, 12.5], look: [62.5, 2.4, -0.8], phone: [62.5, 6.8, -0.8], train: HALT },
+  { p: 4, eye: [50.5, 4.6, 11.5], look: [62, 3.4, -0.6], phone: [62, 6.8, -0.6], train: HALT },
+  { p: 4.5, eye: [52, 7, 13], look: [63.5, 2.2, -0.6], phone: [63.5, 6.6, -0.6], train: HALT },
+  { p: 5, eye: [52, 6.5, 17], look: [69, 2.2, -1], phone: [66, 6.2, 0], train: HALT },
   { p: 6, eye: [38, 14, 29], look: [70, 3.6, -5], train: HALT },
 ];
 
@@ -117,6 +117,8 @@ function spot() {
 }
 
 export type Railway = {
+  /** Puts the names in place again after the page has moved its text or its boards. */
+  name(): void;
   /** Moves the story to a scroll position between 0 and STOPS - 1. */
   go(p: number): void;
   /** Leans the camera towards the pointer, -0.5 to 0.5 from the middle. */
@@ -124,11 +126,25 @@ export type Railway = {
   dispose(): void;
 };
 
-/**
- * Draws the railway on `canvas`. `still` is for readers who asked for less motion: it draws each position once, with
- * nothing moving in between. `onSlow` is called when the device cannot keep up even at the lowest quality.
- */
-export function railway(canvas: HTMLCanvasElement, { still, onSlow }: { still: boolean; onSlow: () => void }): Railway {
+/** The names on things in the picture. */
+export type Tags = Record<"base" | "cand" | "gate" | "passed" | "failed", HTMLElement>;
+
+/** A part of the window, in pixels. */
+export type Box = { left: number; top: number; right: number; bottom: number };
+
+const overlap = (a: Box, b: Box) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+type Options = {
+  /** For readers who asked for less motion: draws each position once, with nothing moving in between. */
+  still: boolean;
+  /** Called when the device cannot keep up even at the lowest quality. */
+  onSlow: () => void;
+  /** What stands in front of the picture. */
+  covers: () => { boards: Box[]; text: Box[] };
+};
+
+/** Draws the railway on `canvas` and moves the `tags` with it. */
+export function railway(canvas: HTMLCanvasElement, tags: Tags, { still, onSlow, covers }: Options): Railway {
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   ColorManagement.enabled = false; // the palette was picked by eye without it
   renderer.shadowMap.enabled = true;
@@ -270,12 +286,12 @@ export function railway(canvas: HTMLCanvasElement, { still, onSlow }: { still: b
     scene.add(house);
   }
 
-  // The ten cases: a lamp each on both tracks.
+  // The ten tests: a lamp each on both tracks, green when the version passes, red when it fails.
   const unlit = new Color("#0d1230");
-  const lit = new Color("#fff0cf");
+  const [passed, failed, color] = [new Color("#a5ffd0"), new Color("#ff4a3a"), new Color()];
   const lamps = (["base", "cand"] as const).flatMap((arm) => {
     const out = arm === "base" ? -1 : 1;
-    return Array.from({ length: UNSURE[arm].length }, (_, k) => {
+    return Array.from({ length: BLOCK[arm].length }, (_, k) => {
       const bulb = light("#0d1230");
       const lamp = build([
         [post, new CylinderGeometry(0.07, 0.11, 3.3, 8), 0, 1.65],
@@ -285,7 +301,7 @@ export function railway(canvas: HTMLCanvasElement, { still, onSlow }: { still: b
       ]);
       lamp.position.set(lampX(k), 0, out * 4.35);
       scene.add(lamp);
-      return { arm, k, bulb, level: 0, halo: glow(lamp, "#ffb85c", 3.6, 0, 2.82, -out * 1.2), snow: pool(lamp, "#ffad55", 6.5, 0, 0.4, -out * 1.2) };
+      return { arm, k, bulb, on: 0, score: 1, halo: glow(lamp, "#fff", 3.6, 0, 2.82, -out * 1.2), snow: pool(lamp, "#fff", 6.5, 0, 0.4, -out * 1.2) };
     });
   });
 
@@ -366,6 +382,53 @@ export function railway(canvas: HTMLCanvasElement, { still, onSlow }: { still: b
   snow.frustumCulled = false;
   scene.add(snow);
 
+  const sizes = new Map<HTMLElement, [number, number]>();
+
+  /** Puts the names on their things: over a train or a lamp, on a stem, and on the signal's post. */
+  const name = () => {
+    const { clientWidth: w, clientHeight: h } = canvas;
+    const { boards, text } = covers();
+    const edge = w < 1024 ? 8 : 80; // the line map
+    const taken = [...boards, ...text];
+    // A name whose place is taken moves under a board or over a text or another name, by up to `slack` pixels, or is hidden.
+    const pin = (tag: HTMLElement, x: number, y: number, z: number, shown: boolean, slack = 0) => {
+      const at = new Vector3(x, y, z).project(camera);
+      const [width, height] = sizes.get(tag) ?? [0, 0];
+      const onPost = tag === tags.gate;
+      const x0 = (at.x / 2 + 0.5) * w - width / 2;
+      const y0 = (0.5 - at.y / 2) * h - (onPost ? height / 2 : height + 18);
+      const left = slack ? clamp(x0, 8, w - edge - width) : x0;
+      const boxAt = (top: number): Box => ({ left, top, right: left + width, bottom: top + height });
+      const top = [y0, ...boards.map((b) => b.bottom + 8), ...taken.slice(boards.length).map((t) => t.top - 8 - height)].find(
+        (t) => Math.hypot(left - x0, t - y0) <= slack && !taken.some((other) => overlap(other, boxAt(t))),
+      );
+      const fits = shown && at.z < 1 && top !== undefined && left >= 8 && left + width <= w - edge;
+      tag.toggleAttribute("data-shown", fits);
+      if (!fits) return;
+      taken.push(boxAt(top));
+      tag.style.translate = `${left.toFixed(1)}px ${top.toFixed(1)}px`;
+      const stem = { ...boxAt(top), bottom: top + height + 18 };
+      tag.toggleAttribute("data-stem", !onPost && top === y0 && !text.some((t) => overlap(t, stem)));
+    };
+    /** Two names that compare show together or not at all. */
+    const pair = (a: HTMLElement, b: HTMLElement) => {
+      if (a.hasAttribute("data-shown") !== b.hasAttribute("data-shown")) for (const tag of [a, b]) tag.removeAttribute("data-shown");
+    };
+    const { base, cand } = trains;
+    // At stops 1 and 2 the engines are at the edge of the picture: their names hang over a coach.
+    const back = (one: number) => mix(one * clamp((p - 0.5) * 2), 9.5, clamp((p - 1.4) * 2)) * clamp((2.8 - p) * 3);
+    const [xb, xc] = [base.x - back(0), cand.x - back(5.4)];
+    const k = 3; // a test that only the change fails, in the middle of the picture at stop 1
+    const testing = p > 0.8 && p < 1.4 && Math.min(base.x, cand.x) > lampX(k);
+    pin(tags.cand, xc, 2.6, offset(xc), true, h * 0.2);
+    pin(tags.base, xb, 2.6, -offset(xb), true, p < 0.5 ? h * 0.2 : 0);
+    pin(tags.gate, GATE + 0.6, 3.2, 0, p > 2.5);
+    pin(tags.passed, lampX(k), 3.4, -3.15, testing);
+    pin(tags.failed, lampX(k), 3.4, 3.15, testing);
+    pair(tags.passed, tags.failed);
+    if (p < 0.5) pair(tags.base, tags.cand);
+  };
+
   let goal = -1; // set by the first go()
   let p = 0;
   const lean = { x: 0, y: 0, toX: 0, toY: 0 };
@@ -397,12 +460,15 @@ export function railway(canvas: HTMLCanvasElement, { still, onSlow }: { still: b
 
     const run = gate ? null : runAt(p);
     for (const l of lamps) {
-      const passed = gate || trains[l.arm].x > lampX(l.k) - 1;
-      const score = !passed ? 0 : run === null ? at[l.arm][l.k] : caseScore(at, l.arm, l.k, run);
-      l.level = mix(l.level, score, ease(9));
-      l.bulb.color.copy(unlit).lerp(lit, l.level);
-      l.halo.opacity = l.level * 0.95;
-      l.snow.opacity = l.level * 0.42;
+      const score = run === null ? at[l.arm][l.k] : caseScore(at, l.arm, l.k, run);
+      l.on = mix(l.on, gate || trains[l.arm].x > lampX(l.k) - 1 ? 1 : 0, ease(9));
+      l.score = mix(l.score, score, ease(9));
+      color.copy(failed).lerp(passed, l.score);
+      l.bulb.color.copy(unlit).lerp(color, l.on);
+      l.halo.color.copy(color);
+      l.snow.color.copy(color);
+      l.halo.opacity = l.on * 0.8;
+      l.snow.opacity = l.on * 0.35;
     }
     for (const b of barriers) {
       b.open = mix(b.open, b.arm === winner ? 1 : 0, ease(4));
@@ -434,6 +500,7 @@ export function railway(canvas: HTMLCanvasElement, { still, onSlow }: { still: b
       snow.geometry.attributes.position.needsUpdate = true;
     }
     renderer.render(scene, camera);
+    name();
   };
 
   let frame = 0;
@@ -451,10 +518,11 @@ export function railway(canvas: HTMLCanvasElement, { still, onSlow }: { still: b
     const narrow = w < 768 && w < h;
     camera.aspect = w / h;
     camera.fov = narrow ? 52 : 36;
-    // The text stands on the left, on phones at the bottom: the picture makes room for it.
+    // The text stands on the left, on phones at the bottom: the picture makes room for it, more in a squarer window.
     if (narrow) camera.setViewOffset(w, h, 0, h * 0.07, w, h);
-    else camera.setViewOffset(w, h, -w * (w < h ? 0.36 : 0.17), 0, w, h);
+    else camera.setViewOffset(w, h, -w * clamp(0.57 - 0.25 * camera.aspect, 0.17, 0.36), 0, w, h);
     camera.updateProjectionMatrix();
+    for (const tag of Object.values(tags)) sizes.set(tag, [tag.offsetWidth, tag.offsetHeight]);
     if (goal >= 0) step(still ? Infinity : 0, last); // resizing has cleared the canvas
   };
   const size = new ResizeObserver(resize);
@@ -490,6 +558,7 @@ export function railway(canvas: HTMLCanvasElement, { still, onSlow }: { still: b
   view.observe(canvas);
 
   return {
+    name,
     go(to) {
       const first = goal < 0;
       goal = still ? Math.round(to) : to;

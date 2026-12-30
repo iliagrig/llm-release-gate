@@ -3,7 +3,10 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { WinterLine } from "@/components/home/winter-line";
 
-export const metadata: Metadata = { title: { absolute: "AgentiCI" } };
+export const metadata: Metadata = {
+  title: { absolute: "AgentiCI: catch pull requests that make your AI app worse" },
+  description: "A GitHub Action that tests your AI app before and after each change and says in the pull request if it got worse.",
+};
 
 const TICKETS = [
   {

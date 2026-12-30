@@ -125,10 +125,20 @@
   }
 }
 
-/* A phone on its side, or a zoomed-in window: the text covers most of the picture. */
-@custom-variant short (@media (max-height: 35rem));
+/* The home page's smaller layouts, by the room for its board and text: a laptop's low window or a narrow desktop one, */
+@custom-variant tight {
+  @media (min-width: 48rem) and (max-height: 46rem), (min-width: 64rem) and (max-width: 79.99rem) {
+    @slot;
+  }
+}
 
-@media (max-height: 35rem) {
+/* a small phone, */
+@custom-variant small (@media (max-width: 39.99rem) and (max-height: 40rem));
+
+/* and a phone on its side or a zoomed-in window, where the text covers most of the picture. */
+@custom-variant short (@media (min-width: 40rem) and (max-height: 35rem));
+
+@media (min-width: 40rem) and (max-height: 35rem) {
   .winter-veil {
     background: rgb(var(--night) / 0.72);
   }
@@ -198,9 +208,35 @@
     .board-hanger {
       left: 4rem;
     }
+
+    .board-hanger[data-first] {
+      left: auto;
+      right: 8.5rem;
+    }
   }
 
-  @media (max-height: 35rem) {
+  /* No room for the board. */
+  @media (max-width: 39.99rem) and (max-height: 33rem) {
+    .board-hanger {
+      display: none;
+    }
+  }
+
+  /* No room for the first one above its text. */
+  @media (max-width: 63.99rem) and (max-height: 40rem), (min-width: 48rem) and (max-width: 63.99rem) and (max-height: 47rem) {
+    .board-hanger[data-first] {
+      display: none;
+    }
+  }
+
+  @media (min-width: 48rem) and (max-height: 46rem), (min-width: 64rem) and (max-width: 79.99rem) {
+    .board-hanger {
+      top: calc(var(--header) + 0.5rem);
+      width: 26rem;
+    }
+  }
+
+  @media (min-width: 40rem) and (max-height: 35rem) {
     .board-hanger {
       inset-inline: auto 1rem;
       top: calc(var(--header) + 0.25rem);
@@ -218,7 +254,7 @@
     font: 700 1.0625rem / var(--h) var(--font-code), monospace;
   }
 
-  @media (min-width: 768px) and (min-height: 35.01rem) {
+  @media (min-width: 48rem) and (max-width: 63.99rem) and (min-height: 46.01rem), (min-width: 80rem) and (min-height: 46.01rem) {
     .flaps {
       --w: 1.5rem;
       --h: 2.125rem;
@@ -226,7 +262,7 @@
     }
   }
 
-  @media (max-height: 35rem) {
+  @media (min-width: 40rem) and (max-height: 35rem) {
     .flaps {
       --w: 0.9375rem;
       font-size: 0.9375rem;
@@ -276,30 +312,98 @@
     visibility: hidden;
   }
 
-  /* A test's lamp, as bright as its score. A ring marks a case that got worse. */
-  .bulb {
-    position: relative;
-    flex: 0 1 0.875rem;
+  /* A test on the board: passed, failed, or the share of its score. */
+  .mark {
+    flex: 0 1 1.25rem;
     aspect-ratio: 1;
     border-radius: 50%;
-    outline: 2px solid transparent;
-    outline-offset: 3px;
-    background: #262f57;
+    background: conic-gradient(#3fcf86 calc(var(--score) * 1turn), #ff7a66 0);
+    color: #0b1029;
+    animation: mark-in 0.3s calc(var(--i) * 35ms) backwards;
   }
 
-  .bulb::before {
+  .mark[data-state="mixed"] {
+    mask: radial-gradient(circle, transparent 28%, #000 31%);
+  }
+
+  /* The pull request's merge button. */
+  .merge {
+    border-radius: 0.375rem;
+    padding: 0.3rem 0.75rem;
+    background: #2b335a;
+    color: #dbe2ff;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  .merge[data-outcome="block"] {
+    background: #ff7a66;
+    color: #0b1029;
+  }
+
+  .merge[data-outcome="not sure yet"] {
+    background: #ffc24d;
+    color: #0b1029;
+  }
+
+  .merge[data-outcome="pass"] {
+    background: #3fcf86;
+    color: #0b1029;
+  }
+
+  /* A name in the scene, which moves it (components/home/scene.ts) and gives it a stem where it hangs over its thing. */
+  .tag {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: 0.375rem;
+    padding: 0.25rem 0.625rem;
+    background: var(--tag, #fff);
+    color: #0b1029;
+    font-weight: 700;
+    font-size: 1rem;
+    line-height: 1.375;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+
+  .tag[data-shown] {
+    opacity: 1;
+  }
+
+  .tag[data-stem]::after {
     content: "";
     position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #fffbe9, #ffd27a 55%, #ffab3d);
-    box-shadow: 0 0 0.75rem #ffb84d;
-    opacity: var(--level);
-    transition: opacity 0.25s calc(var(--i) * 35ms);
+    top: 100%;
+    left: calc(50% - 1px);
+    width: 2px;
+    height: 18px;
+    background: var(--tag, #fff);
   }
 
-  .bulb[data-worse] {
-    outline-color: #ff7a66;
+  .tag[data-tag="base"] {
+    --tag: #8fc2ff;
+  }
+
+  .tag[data-tag="cand"] {
+    --tag: #ffa276;
+  }
+
+  .tag[data-tag="passed"] {
+    --tag: #a5ffd0;
+  }
+
+  .tag[data-tag="failed"] {
+    --tag: #ff9d8e;
+  }
+
+  @media (max-width: 40rem) {
+    .tag {
+      padding: 0.125rem 0.5rem;
+      font-size: 0.875rem;
+    }
   }
 
   /* The train on the line map (components/home/winter-line.tsx): 40px a stop. */
@@ -633,6 +737,13 @@ body {
     bottom: 0;
     width: 1px;
     background: var(--line);
+  }
+}
+
+@keyframes mark-in {
+  from {
+    opacity: 0;
+    scale: 0.4;
   }
 }
 
