@@ -117,7 +117,9 @@ export function steps(root: HTMLElement, stops: HTMLElement[], still: boolean, c
     step(Math.sign(dy));
   };
   const onTouchEnd = (e: TouchEvent) => {
-    if (!e.touches.length) touch = null;
+    if (e.touches.length) return;
+    touch = null;
+    settleSoon();
   };
 
   const onKey = (e: KeyboardEvent) => {
@@ -142,7 +144,7 @@ export function steps(root: HTMLElement, stops: HTMLElement[], still: boolean, c
     if (on && i >= 0 && i !== (target ?? rest) && (e.target as Element).matches(":focus-visible")) go(i);
   };
 
-  // What moves the page past us (the scrollbar, a search, a swipe from below) ends at the nearest stop.
+  // What moves the page past us (the scrollbar, a swipe from below) ends at the nearest stop.
   const settle = () => {
     if (!on || target !== null || touch) return;
     if (scrollY >= top(last) - 1) {
@@ -156,11 +158,14 @@ export function steps(root: HTMLElement, stops: HTMLElement[], still: boolean, c
   };
   const ends = "onscrollend" in window;
   let timer = window.setTimeout(settle); // the browser may open the page between two stops
-  const onScroll = () => {
-    hold();
+  const settleSoon = () => {
     if (ends) return;
     clearTimeout(timer);
     timer = window.setTimeout(settle, 200);
+  };
+  const onScroll = () => {
+    hold();
+    settleSoon();
   };
   const onResize = () => {
     on = fits();
