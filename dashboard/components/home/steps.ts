@@ -150,6 +150,7 @@ export function steps(root: HTMLElement, stops: HTMLElement[], still: boolean, c
 
   // What moves the page past us (the scrollbar, a swipe from below) ends at the nearest stop.
   const settle = () => {
+    opened = true;
     if (!on || target !== null || touch) return;
     if (scrollY >= top(last) - 1) {
       rest = null;
@@ -161,9 +162,10 @@ export function steps(root: HTMLElement, stops: HTMLElement[], still: boolean, c
     else rest = i;
   };
   const ends = "onscrollend" in window;
-  let timer = window.setTimeout(settle); // the browser may open the page between two stops
+  let opened = false; // the browser may open the page between two stops, or scroll to the reader's place a moment later
+  let timer = window.setTimeout(settle, 200);
   const settleSoon = () => {
-    if (ends) return;
+    if (ends && opened) return;
     clearTimeout(timer);
     timer = window.setTimeout(settle, 200);
   };

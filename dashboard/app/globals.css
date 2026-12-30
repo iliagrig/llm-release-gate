@@ -179,7 +179,7 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    html:has([data-winter]) {
+    html:has([data-winter]:not([data-steps])) {
       scroll-behavior: smooth;
     }
   }
