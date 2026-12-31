@@ -179,7 +179,8 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    html:has([data-winter]:not([data-steps])) {
+    /* Not while the page loads: the browser's way to a stop in the address would cross the page's own. */
+    html:has([data-live]:not([data-steps])) {
       scroll-behavior: smooth;
     }
   }

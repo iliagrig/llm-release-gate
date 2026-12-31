@@ -7,6 +7,7 @@ import {
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Arm } from "@/components/docs/figures/examples";
+import { AWAY, curve, drive, follow, GATE, HALT, type Trains } from "./motion";
 import { atGate, BLOCK, caseScore, runAt, storyAt } from "./story";
 
 /*
@@ -15,47 +16,36 @@ import { atGate, BLOCK, caseScore, runAt, storyAt } from "./story";
  * camera, the trains up to the gate and the lamps; at the gate the trains move by themselves.
  */
 const TRACK = 2.3;
-const GATE = 62;
-const HALT = 56.5; // a train's middle of the engine, in front of a closed barrier
-const AWAY = 87; // where a train that may go on comes to rest, far down the joined rail
 const lampX = (k: number) => 9 + 4.6 * k;
 
 type Point = [number, number, number];
 
 /**
- * The camera at each scroll position: where it stands, what it looks at (`phone`: in a narrow window, where less fits),
- * and where the trains are.
+ * The camera at each stop: where it stands, what it looks at (`phone`: in a narrow window, where less fits), and where the
+ * trains are. Between two stops it takes the straight way, so that nothing in the picture jerks.
  */
-const KEYS: { p: number; eye: Point; look: Point; phone?: Point; train: number }[] = [
-  { p: 0, eye: [18, 3.4, 12.5], look: [2, 2.2, -1], train: 3 },
-  { p: 0.55, eye: [20, 4.6, 14], look: [8, 1.8, -1], train: 8 },
-  { p: 1, eye: [31, 7, 16.5], look: [21, 1.4, -0.5], train: 24 },
-  { p: 1.6, eye: [47, 9, 18], look: [36, 1, -0.5], train: 40 },
-  { p: 2.1, eye: [50, 14, 17], look: [44.5, 0.5, 0], train: 54 },
-  { p: 2.6, eye: [50, 13, 17], look: [50, 1, 0], train: 56 },
-  { p: 3, eye: [52, 5, 13], look: [66.5, 2.6, -1.4], phone: [65.5, 7, -1.4], train: HALT },
-  { p: 3.5, eye: [51, 6.5, 12.5], look: [62.5, 2.4, -0.8], phone: [62.5, 6.8, -0.8], train: HALT },
-  { p: 4, eye: [50.5, 4.6, 11.5], look: [62, 3.4, -0.6], phone: [62, 6.8, -0.6], train: HALT },
-  { p: 4.5, eye: [52, 7, 13], look: [63.5, 2.2, -0.6], phone: [63.5, 6.6, -0.6], train: HALT },
-  { p: 5, eye: [52, 6.5, 17], look: [69, 2.2, -1], phone: [66, 6.2, 0], train: HALT },
-  { p: 6, eye: [38, 14, 29], look: [70, 3.6, -5], train: HALT },
+const KEYS: { eye: Point; look: Point; phone?: Point; train: number }[] = [
+  { eye: [18, 3.4, 12.5], look: [2, 2.2, -1], train: 3 },
+  { eye: [31, 7, 16.5], look: [21, 1.4, -0.5], train: 24 },
+  { eye: [49.7, 13.5, 17.1], look: [43.6, 0.6, 0], train: 51.2 },
+  { eye: [52, 5, 13], look: [66.5, 2.6, -1.4], phone: [65.5, 7, -1.4], train: HALT },
+  { eye: [50.5, 4.6, 11.5], look: [62, 3.4, -0.6], phone: [62, 6.8, -0.6], train: HALT },
+  { eye: [52, 6.5, 17], look: [69, 2.2, -1], phone: [66, 6.2, 0], train: HALT },
+  { eye: [38, 14, 29], look: [70, 3.6, -5], train: HALT },
 ];
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
-function keyAt(p: number, narrow: boolean) {
-  const i = clamp(KEYS.findIndex((k) => k.p > p) - 1, 0, KEYS.length - 2);
-  const [a, b] = p >= KEYS[KEYS.length - 1].p ? [KEYS[KEYS.length - 1], KEYS[KEYS.length - 1]] : [KEYS[i], KEYS[i + 1]];
-  const t = a === b ? 0 : clamp((p - a.p) / (b.p - a.p));
-  const e = smooth(t);
-  return {
-    eye: a.eye.map((v, j) => mix(v, b.eye[j], e)),
-    look: ((narrow && a.phone) || a.look).map((v, j) => mix(v, ((narrow && b.phone) || b.look)[j], e)),
-    train: mix(a.train, b.train, t),
-  };
-}
+const through = (value: (k: (typeof KEYS)[number]) => number) => curve(KEYS.map((k, p) => [p, value(k)]));
+const point = (of: (k: (typeof KEYS)[number]) => Point) => {
+  const axes = [0, 1, 2].map((j) => through((k) => of(k)[j]));
+  return (p: number) => axes.map((axis) => axis(p)) as Point;
+};
+const eyeAt = point((k) => k.eye);
+const lookAt = { wide: point((k) => k.look), narrow: point((k) => k.phone ?? k.look) };
+const railAt = through((k) => k.train);
 
 /** How far a rail is from the middle: TRACK before the gate, 0 once the rails have joined. */
 const offset = (x: number) => TRACK * (1 - smooth(clamp((x - 66) / 20)));
@@ -335,9 +325,10 @@ export function railway(canvas: HTMLCanvasElement, tags: Tags, { still, onSlow, 
     });
   };
   const trains = {
-    base: { side: -1, x: KEYS[0].train, speed: 0, cars: train("#1f6fd6", "#cfe3ff") },
-    cand: { side: 1, x: KEYS[0].train, speed: 0, cars: train("#f0561f", "#ffe0cf") },
+    base: { side: -1, x: KEYS[0].train, cars: train("#1f6fd6", "#cfe3ff") },
+    cand: { side: 1, x: KEYS[0].train, cars: train("#f0561f", "#ffe0cf") },
   };
+  const ahead: Trains = { base: { x: 0, speed: 0 }, cand: { x: 0, speed: 0 } };
   const place = (arm: Arm) => {
     const t = trains[arm];
     t.cars.forEach((car, i) => {
@@ -384,6 +375,14 @@ export function railway(canvas: HTMLCanvasElement, tags: Tags, { still, onSlow, 
 
   const sizes = new Map<HTMLElement, [number, number]>();
 
+  /** Where each name was last, how far from its thing, and when it went (Infinity while it shows). */
+  const places = new Map<HTMLElement, { top: number; shift: number; gone: number }>();
+  const show = (tag: HTMLElement, yes: boolean) => {
+    const place = places.get(tag);
+    if (place && yes !== tag.hasAttribute("data-shown")) place.gone = yes ? Infinity : performance.now();
+    tag.toggleAttribute("data-shown", yes);
+  };
+
   /** Puts the names on their things: over a train or a lamp, on a stem, and on the signal's post. */
   const name = () => {
     const { clientWidth: w, clientHeight: h } = canvas;
@@ -403,16 +402,22 @@ export function railway(canvas: HTMLCanvasElement, tags: Tags, { still, onSlow, 
         (t) => Math.hypot(left - x0, t - y0) <= slack && !taken.some((other) => overlap(other, boxAt(t))),
       );
       const fits = shown && at.z < 1 && top !== undefined && left >= 8 && left + width <= w - edge;
-      tag.toggleAttribute("data-shown", fits);
-      if (!fits) return;
+      if (!fits) return show(tag, false);
       taken.push(boxAt(top));
+      // A name does not hop: it fades out at its old place, then in at the new one.
+      const [was, shift] = [places.get(tag), top - y0];
+      const hops = !still && was && Math.min(Math.abs(top - was.top), Math.abs(shift - was.shift)) > 12;
+      if (hops && was.gone === Infinity) show(tag, false);
+      if (hops && performance.now() - was.gone < 250) return;
+      places.set(tag, { top, shift, gone: was?.gone ?? 0 });
+      show(tag, true);
       tag.style.translate = `${left.toFixed(1)}px ${top.toFixed(1)}px`;
       const stem = { ...boxAt(top), bottom: top + height + 18 };
       tag.toggleAttribute("data-stem", !onPost && top === y0 && !text.some((t) => overlap(t, stem)));
     };
     /** Two names that compare show together or not at all. */
     const pair = (a: HTMLElement, b: HTMLElement) => {
-      if (a.hasAttribute("data-shown") !== b.hasAttribute("data-shown")) for (const tag of [a, b]) tag.removeAttribute("data-shown");
+      if (a.hasAttribute("data-shown") !== b.hasAttribute("data-shown")) for (const tag of [a, b]) show(tag, false);
     };
     const { base, cand } = trains;
     // At stops 1 and 2 the engines are at the edge of the picture: their names hang over a coach.
@@ -420,41 +425,36 @@ export function railway(canvas: HTMLCanvasElement, tags: Tags, { still, onSlow, 
     const [xb, xc] = [base.x - back(0), cand.x - back(5.4)];
     const k = 3; // a test that only the change fails, in the middle of the picture at stop 1
     const testing = p > 0.8 && p < 1.4 && Math.min(base.x, cand.x) > lampX(k);
-    pin(tags.cand, xc, 2.6, offset(xc), true, h * 0.2);
-    pin(tags.base, xb, 2.6, -offset(xb), true, p < 0.5 ? h * 0.2 : 0);
-    pin(tags.gate, GATE + 0.6, 3.2, 0, p > 2.5);
+    const side = p > 0.5 || Math.abs(base.x - cand.x) < 3; // at the start, one train hides the other until both are back
+    pin(tags.cand, xc, 2.6, offset(xc), side, h * 0.2);
     pin(tags.passed, lampX(k), 3.4, -3.15, testing);
     pin(tags.failed, lampX(k), 3.4, 3.15, testing);
     pair(tags.passed, tags.failed);
+    pin(tags.base, xb, 2.6, -offset(xb), side, h * (p < 0.5 ? 0.2 : 0.12));
+    pin(tags.gate, GATE + 0.6, 3.2, 0, p > 2.5);
     if (p < 0.5) pair(tags.base, tags.cand);
   };
 
   let goal = -1; // set by the first go()
   let p = 0;
+  const story = { x: 0, speed: 0 }; // p, on its way to the goal
   const lean = { x: 0, y: 0, toX: 0, toY: 0 };
 
   /** Moves everything `dt` seconds on; with dt = Infinity, to where it comes to rest. */
   const step = (dt: number, now: number) => {
     const ease = (rate: number) => 1 - Math.exp(-dt * rate);
-    p = mix(p, Math.max(0, goal), ease(5));
-    const key = keyAt(p, camera.aspect < 0.8);
+    if (dt === Infinity) [story.x, story.speed] = [goal, 0];
+    else follow(story, Math.max(0, goal), 5, dt);
+    p = story.x;
+    const [eye, look, rail] = [eyeAt(p), lookAt[camera.aspect < 0.8 ? "narrow" : "wide"](p), railAt(p)];
     const at = storyAt(p);
     const gate = atGate(p);
     const winner: Arm | null = !gate ? null : at.outcome === "block" ? "base" : at.outcome === "pass" ? "cand" : null;
 
+    const go = dt === Infinity ? winner : drive(ahead, winner, rail, dt);
     for (const arm of ["base", "cand"] as const) {
-      const t = trains[arm];
-      const to = arm === winner ? AWAY : key.train;
-      if (dt === Infinity) t.x = to;
-      else if (arm === winner) {
-        // Pulls out, then rolls to rest far down the line.
-        t.speed = Math.min(t.speed + dt * 7, 13, Math.max(0.2, (AWAY - t.x) * 0.55));
-        t.x = Math.min(AWAY, t.x + dt * t.speed);
-      } else {
-        t.speed = 0;
-        if (t.x > GATE - 2) t.x = to - 24; // it has left; the next train rolls in
-        t.x = mix(t.x, to, ease(gate ? 1.8 : 9));
-      }
+      if (dt === Infinity) ahead[arm] = { x: arm === winner ? AWAY - HALT : 0, speed: 0 };
+      trains[arm].x = rail + ahead[arm].x;
       place(arm);
     }
 
@@ -471,7 +471,7 @@ export function railway(canvas: HTMLCanvasElement, tags: Tags, { still, onSlow, 
       l.snow.opacity = l.on * 0.35;
     }
     for (const b of barriers) {
-      b.open = mix(b.open, b.arm === winner ? 1 : 0, ease(4));
+      b.open = mix(b.open, b.arm === go || trains[b.arm].x > HALT + 0.5 ? 1 : 0, ease(4)); // never down on a train
       b.pole.rotation.x = b.out * b.open * 1.35;
     }
     for (const s of signals) {
@@ -482,9 +482,9 @@ export function railway(canvas: HTMLCanvasElement, tags: Tags, { still, onSlow, 
 
     lean.x = mix(lean.x, lean.toX, ease(4));
     lean.y = mix(lean.y, lean.toY, ease(4));
-    const [x, , z] = key.look;
-    camera.position.set(key.eye[0] + lean.x * 2.4, key.eye[1] - lean.y * 1.2, key.eye[2]);
-    camera.lookAt(new Vector3(...key.look));
+    const [x, , z] = look;
+    camera.position.set(eye[0] + lean.x * 2.4, eye[1] - lean.y * 1.2, eye[2]);
+    camera.lookAt(new Vector3(...look));
     // The shadow map moves in steps, so shadows do not shimmer while the camera does.
     const sx = Math.round(x / 8) * 8;
     sun.target.position.set(sx, 0, 0);

@@ -172,10 +172,10 @@ function atRest(el: HTMLElement): Box {
   return { left, top, right: left + el.offsetWidth, bottom: top + el.offsetHeight };
 }
 
-/** The boards and the text that show: the scene's names keep clear of them. */
+/** The boards and the text that show, with the line map's label: the scene's names keep clear of them. */
 const coversIn = (root: HTMLElement) => ({
   boards: Array.from(root.querySelectorAll<HTMLElement>(".board-hanger[data-shown]"), atRest),
-  text: Array.from(root.querySelectorAll<HTMLElement>("[data-on] > div > :not(.sr-only)"), atRest),
+  text: Array.from(root.querySelectorAll<HTMLElement>("[data-on] > div > :not(.sr-only), nav [aria-current] > :last-child"), atRest).filter((box) => box.right > box.left),
 });
 
 const TICKET = "ticket-button inline-flex min-h-13 items-center px-8 font-bold";

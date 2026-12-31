@@ -1,3 +1,5 @@
+import { glide } from "./motion";
+
 /**
  * Tells a new turn of the wheel or swipe on a trackpad from the rest of the last one: a trackpad sends events for a second
  * or more after the fingers have left it, smaller and smaller.
@@ -48,6 +50,7 @@ export function steps(root: HTMLElement, stops: HTMLElement[], still: boolean, c
   let target: number | null = null;
   let rest: number | null = null; // the stop where the page rests
   let frame = 0;
+  let speed = 0; // of the page's own move, in pixels per ms
 
   const hold = () => {
     root.toggleAttribute("data-steps", on);
@@ -56,7 +59,7 @@ export function steps(root: HTMLElement, stops: HTMLElement[], still: boolean, c
 
   const arrive = (i: number) => {
     scrollTo({ top: top(i), behavior: "instant" });
-    [target, rest] = [null, i];
+    [target, rest, speed] = [null, i, 0];
     hold();
     changed();
   };
@@ -68,12 +71,14 @@ export function steps(root: HTMLElement, stops: HTMLElement[], still: boolean, c
     changed();
     const from = scrollY;
     const way = top(i) - from;
-    const ms = 1100 * Math.min(1.6, Math.sqrt(Math.abs(way) / (1.7 * innerHeight)));
+    const ms = 1200 * Math.min(2, Math.sqrt(Math.abs(way) / (1.7 * innerHeight)));
     const start = performance.now();
+    const first = speed * ms;
     const move = (now: number) => {
       const t = Math.max(0, (now - start) / ms);
       if (!(t < 1)) return arrive(i);
-      scrollTo({ top: from + way * (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2), behavior: "instant" });
+      scrollTo({ top: from + glide(way, first, t), behavior: "instant" });
+      speed = (glide(way, first, t + 0.001) - glide(way, first, t)) / (0.001 * ms);
       frame = requestAnimationFrame(move);
     };
     frame = requestAnimationFrame(move);
