@@ -375,16 +375,12 @@ export function railway(canvas: HTMLCanvasElement, tags: Tags, { still, onSlow, 
 
   const sizes = new Map<HTMLElement, [number, number]>();
 
-  /** Where each name was last, how far from its thing, and when it went (Infinity while it shows). */
-  const places = new Map<HTMLElement, { top: number; shift: number; gone: number }>();
-  const show = (tag: HTMLElement, yes: boolean) => {
-    const place = places.get(tag);
-    if (place && yes !== tag.hasAttribute("data-shown")) place.gone = yes ? Infinity : performance.now();
-    tag.toggleAttribute("data-shown", yes);
-  };
+  /** Where each name was last, how far from its thing, and when a reader last saw it. */
+  const places = new Map<HTMLElement, { top: number; shift: number; seen: number }>();
 
   /** Puts the names on their things: over a train or a lamp, on a stem, and on the signal's post. */
   const name = () => {
+    const now = performance.now();
     const { clientWidth: w, clientHeight: h } = canvas;
     const { boards, text } = covers();
     const edge = w < 1024 ? 8 : 80; // the line map
@@ -402,37 +398,39 @@ export function railway(canvas: HTMLCanvasElement, tags: Tags, { still, onSlow, 
         (t) => Math.hypot(left - x0, t - y0) <= slack && !taken.some((other) => overlap(other, boxAt(t))),
       );
       const fits = shown && at.z < 1 && top !== undefined && left >= 8 && left + width <= w - edge;
-      if (!fits) return show(tag, false);
+      const [shows, was] = [tag.hasAttribute("data-shown"), places.get(tag)];
+      tag.toggleAttribute("data-shown", fits);
+      if (!fits) return;
       taken.push(boxAt(top));
-      // A name does not hop: it fades out at its old place, then in at the new one.
-      const [was, shift] = [places.get(tag), top - y0];
-      const hops = !still && was && Math.min(Math.abs(top - was.top), Math.abs(shift - was.shift)) > 12;
-      if (hops && was.gone === Infinity) show(tag, false);
-      if (hops && performance.now() - was.gone < 250) return;
-      places.set(tag, { top, shift, gone: was?.gone ?? 0 });
-      show(tag, true);
+      // A name neither hops nor blinks: it fades out at its old place, stays away for a moment and comes in at the new one.
+      const shift = top - y0;
+      const hops = was && Math.min(Math.abs(top - was.top), Math.abs(shift - was.shift)) > 12;
+      if (!still && was && (shows ? hops : now - was.seen < 400)) return tag.removeAttribute("data-shown");
+      places.set(tag, { top, shift, seen: was?.seen ?? 0 });
       tag.style.translate = `${left.toFixed(1)}px ${top.toFixed(1)}px`;
       const stem = { ...boxAt(top), bottom: top + height + 18 };
       tag.toggleAttribute("data-stem", !onPost && top === y0 && !text.some((t) => overlap(t, stem)));
     };
     /** Two names that compare show together or not at all. */
     const pair = (a: HTMLElement, b: HTMLElement) => {
-      if (a.hasAttribute("data-shown") !== b.hasAttribute("data-shown")) for (const tag of [a, b]) show(tag, false);
+      if (a.hasAttribute("data-shown") !== b.hasAttribute("data-shown")) for (const tag of [a, b]) tag.removeAttribute("data-shown");
     };
     const { base, cand } = trains;
     // At stops 1 and 2 the engines are at the edge of the picture: their names hang over a coach.
     const back = (one: number) => mix(one * clamp((p - 0.5) * 2), 9.5, clamp((p - 1.4) * 2)) * clamp((2.8 - p) * 3);
     const [xb, xc] = [base.x - back(0), cand.x - back(5.4)];
     const k = 3; // a test that only the change fails, in the middle of the picture at stop 1
-    const testing = p > 0.8 && p < 1.4 && Math.min(base.x, cand.x) > lampX(k);
-    const side = p > 0.5 || Math.abs(base.x - cand.x) < 3; // at the start, one train hides the other until both are back
+    const calm = Math.abs(story.speed) < 0.5; // no names while the picture moves fast
+    const testing = calm && p > 0.8 && p < 1.4 && Math.min(base.x, cand.x) > lampX(k);
+    const side = calm && (p > 0.5 || Math.abs(base.x - cand.x) < 1.5); // at the start, one train hides the other until both are back
     pin(tags.cand, xc, 2.6, offset(xc), side, h * 0.2);
     pin(tags.passed, lampX(k), 3.4, -3.15, testing);
     pin(tags.failed, lampX(k), 3.4, 3.15, testing);
     pair(tags.passed, tags.failed);
-    pin(tags.base, xb, 2.6, -offset(xb), side, h * (p < 0.5 ? 0.2 : 0.12));
-    pin(tags.gate, GATE + 0.6, 3.2, 0, p > 2.5);
+    pin(tags.base, xb, 2.6, -offset(xb), side && Math.abs(ahead.base.speed) < 2, h * (p < 0.5 ? 0.2 : 0.12)); // it drives behind the rest
+    pin(tags.gate, GATE + 0.6, 3.2, 0, calm && p > 2.5);
     if (p < 0.5) pair(tags.base, tags.cand);
+    for (const [tag, place] of places) if (tag.hasAttribute("data-shown")) place.seen = now;
   };
 
   let goal = -1; // set by the first go()
@@ -471,7 +469,7 @@ export function railway(canvas: HTMLCanvasElement, tags: Tags, { still, onSlow, 
       l.snow.opacity = l.on * 0.35;
     }
     for (const b of barriers) {
-      b.open = mix(b.open, b.arm === go || trains[b.arm].x > HALT + 0.5 ? 1 : 0, ease(4)); // never down on a train
+      b.open = mix(b.open, b.arm === go || ahead[b.arm].x > 0.5 ? 1 : 0, ease(4)); // never down on a train
       b.pole.rotation.x = b.out * b.open * 1.35;
     }
     for (const s of signals) {
